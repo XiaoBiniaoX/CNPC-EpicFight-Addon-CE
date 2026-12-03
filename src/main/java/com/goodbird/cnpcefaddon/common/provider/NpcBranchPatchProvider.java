@@ -31,12 +31,17 @@ public class NpcBranchPatchProvider extends MobPatchReloadListener.AbstractMobPa
     }
 
     public EntityPatch<?> get(Entity entity) {
+        return resolveProvider(entity).get(entity);
+    }
+
+    /** Pure provider lookup for API readiness; does not construct a patch. */
+    public MobPatchReloadListener.AbstractMobPatchProvider resolveProvider(Entity entity) {
         for(Pair<ResLocPredicate, MobPatchReloadListener.AbstractMobPatchProvider> pair : providers){
             if(pair.getFirst().predicate(entity)){
-                return pair.getSecond().get(entity);
+                return pair.getSecond();
             }
         }
-        return this.defaultProvider.get(entity);
+        return this.defaultProvider;
     }
 
     public void addProvider(ResourceLocation resLoc, MobPatchReloadListener.AbstractMobPatchProvider newProv){

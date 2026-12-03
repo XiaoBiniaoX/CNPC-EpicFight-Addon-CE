@@ -100,9 +100,7 @@ public class CNPCEpicFightAddon {
             }
         }
         if (player != null) {
-            if (!player.getServer().isSingleplayerOwner(player.getGameProfile())) {
-                NetworkHandler.send(player, mobPatchPacket);
-            }
+            NetworkHandler.send(player, mobPatchPacket);
         } else {
             event.getPlayerList().getPlayers().forEach((serverPlayer) -> {
                 NetworkHandler.send(serverPlayer, mobPatchPacket);

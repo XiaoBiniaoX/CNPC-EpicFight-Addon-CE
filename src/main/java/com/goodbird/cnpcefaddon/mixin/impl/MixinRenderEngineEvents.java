@@ -52,6 +52,11 @@ public class MixinRenderEngineEvents {
             return;
         }
 
+        if (com.goodbird.cnpcefaddon.common.combat.NpcCombatControl.suspended(npc)) {
+            ci.cancel();
+            return;
+        }
+
         if (!cnpcef$isGuiRender(event)) {
             return;
         }

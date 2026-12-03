@@ -36,6 +36,12 @@ public class NpcPatch<T extends PathfinderMob> extends CustomMobPatch<T> impleme
     }
 
     @Override
+    protected void initAI() {
+        if (!isFightMode() || !original.isAlive()) return;
+        super.initAI();
+    }
+
+    @Override
     public Object getPatchProviderIdentity() {
         return this.provider;
     }

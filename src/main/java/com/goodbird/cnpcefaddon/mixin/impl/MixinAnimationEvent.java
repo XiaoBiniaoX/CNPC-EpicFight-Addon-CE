@@ -26,6 +26,7 @@ public abstract class MixinAnimationEvent {
             AssetAccessor animation,
             AnimationParameters params
     ) {
+        if (com.goodbird.cnpcefaddon.common.combat.NpcCombatControl.suspended(entitypatch.getOriginal())) return;
         try {
             event.fire(entitypatch, animation, params);
         } catch (ClassCastException | IllegalArgumentException | NullPointerException ignored) {

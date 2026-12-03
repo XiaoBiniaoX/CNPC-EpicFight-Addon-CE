@@ -179,7 +179,7 @@ public class AdvNpcPatchReloader extends NpcJsonReloadListener {
         NpcPatchReloadListener.TAGMAP.putAll(tempTags);
         OWNED_KEYS.addAll(tempModels);
 
-        EntityPatchProvider.putCustomEntityPatch(CustomEntities.entityCustomNpc, entity -> ()->NpcPatchReloadListener.branchPatchProvider.get(entity));
+        EntityPatchProvider.putCustomEntityPatch(CustomEntities.entityCustomNpc, entity -> ()->NpcPatchReloadListener.providersFor(entity).get(entity));
     }
 
     public static AdvNpcPatchProvider deserializeMobPatchProvider(ResourceManager resourceManagerIn, CompoundTag tag, boolean clientSide) {

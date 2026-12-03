@@ -61,6 +61,7 @@ public final class NpcBowDrawFlow {
      * Advances the draw / charge state. Safe to call every tick of the ranged goal.
      */
     public static void tickDraw(EntityNPCInterface npc) {
+        if (com.goodbird.cnpcefaddon.common.combat.NpcCombatControl.suspended(npc)) return;
         if (npc == null || npc.level().isClientSide()) {
             return;
         }
@@ -107,6 +108,7 @@ public final class NpcBowDrawFlow {
      * randomised {@code delayMin}..{@code delayMax} interval).
      */
     public static boolean readyToFire(EntityNPCInterface npc) {
+        if (com.goodbird.cnpcefaddon.common.combat.NpcCombatControl.suspended(npc)) return true;
         if (npc == null) {
             return true;
         }
@@ -134,6 +136,7 @@ public final class NpcBowDrawFlow {
      * {@link #tickDraw} still owns the release on the goal side.
      */
     public static void tickKeepLoaded(EntityNPCInterface npc) {
+        if (com.goodbird.cnpcefaddon.common.combat.NpcCombatControl.suspended(npc)) return;
         if (npc == null || npc.level().isClientSide()) {
             return;
         }
@@ -169,6 +172,7 @@ public final class NpcBowDrawFlow {
      * Closes the cycle after Custom NPCs has launched the projectile.
      */
     public static void onFired(EntityNPCInterface npc) {
+        if (com.goodbird.cnpcefaddon.common.combat.NpcCombatControl.suspended(npc)) return;
         if (npc == null) {
             return;
         }
@@ -187,6 +191,7 @@ public final class NpcBowDrawFlow {
     }
 
     public static void reset(EntityNPCInterface npc) {
+        if (com.goodbird.cnpcefaddon.common.combat.NpcCombatControl.suspended(npc)) return;
         if (npc == null) {
             return;
         }

@@ -22,6 +22,12 @@ public final class CeNpcPatchOptional {
     private CeNpcPatchOptional() {
     }
 
+    /** Required handoff cleanup must fail visibly instead of reporting a partial APPLIED. */
+    public static void cancelExecution(noppes.npcs.entity.EntityNPCInterface npc) {
+        if (!ModList.get().isLoaded(CE_MODID)) return;
+        com.goodbird.cnpcefaddon.common.combat.CeExecutionCleanup.cancel(npc);
+    }
+
     public static boolean isCeTag(CompoundTag tag) {
         return tag != null && PATCH_TYPE.equals(tag.getString("cnpcefPatchType"));
     }

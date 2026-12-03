@@ -40,6 +40,18 @@ public class NpcHumanoidPatch<T extends PathfinderMob> extends CustomHumanoidMob
     }
 
     @Override
+    protected void initAI() {
+        if (!isFightMode() || !original.isAlive()) return;
+        super.initAI();
+    }
+
+    @Override
+    public void setAIAsInfantry(boolean ranged) {
+        if (!isFightMode() || !original.isAlive()) return;
+        super.setAIAsInfantry(ranged);
+    }
+
+    @Override
     public Object getPatchProviderIdentity() {
         return this.provider;
     }
@@ -52,7 +64,7 @@ public class NpcHumanoidPatch<T extends PathfinderMob> extends CustomHumanoidMob
     public void onJoinWorld(T entityIn, EntityJoinLevelEvent event) {
         super.onJoinWorld(entityIn, event);
 
-        if (entityIn instanceof EntityNPCInterface npc) {
+        if (isFightMode() && entityIn instanceof EntityNPCInterface npc) {
             NpcBowDrawFlow.reset(npc);
         }
     }

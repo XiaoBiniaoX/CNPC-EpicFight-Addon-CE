@@ -47,6 +47,7 @@ public final class CeNpcPatch extends CEDatapackMobPatch implements INpcPatch {
     /** 仅记录运行时空闲纠正；追踪/装备同步后必须重新纠正，不写入旧存档。 */
     private boolean idleGuardCleared;
     private final java.util.Set<java.util.UUID> musicSyncedPlayers = new java.util.HashSet<>();
+    private net.minecraft.world.entity.ai.goal.WrappedGoal displacedNativeAttack;
 
     public CeNpcPatch(CeNpcPatchProvider provider) {
         super(provider);
@@ -60,6 +61,37 @@ public final class CeNpcPatch extends CEDatapackMobPatch implements INpcPatch {
      */
     public CeNpcPatchProvider getNpcProvider() {
         return this.npcProvider;
+    }
+
+    @Override
+    public Object getPatchProviderIdentity() {
+        return npcProvider;
+    }
+
+    @Override
+    public void stopCombat() {
+        if (!isLogicalClient() && displacedNativeAttack != null
+                && original instanceof EntityNPCInterface npc && npc.isAlive() && npc.ais.onAttack == 0
+                && original.goalSelector.getAvailableGoals().stream()
+                        .noneMatch(wrapped -> wrapped.getGoal() instanceof EntityAIAttackTarget)) {
+            original.goalSelector.addGoal(displacedNativeAttack.getPriority(), displacedNativeAttack.getGoal());
+        }
+        displacedNativeAttack = null;
+        if ((Object) this instanceof ILivingEntityData data) {
+            data.combat_evolution$setGuard(false);
+            data.combat_evolution$setInCounter(false);
+            data.combat_evolution$setWander(false);
+        }
+        var speed = original.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        if (speed != null) speed.removeModifier(java.util.UUID.fromString("086f00c3-2763-463e-a64e-b19c8959d4bd"));
+        var attackSpeed = original.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED);
+        if (attackSpeed != null) attackSpeed.removeModifier(BATTLE_DESIRE_SPEED_ID);
+        shortCounterRemaining = 0;
+        lastShortCounterBehavior = null;
+        guardDecisionBehavior = null;
+        clientGuardState = false;
+        clearReloadState();
+        musicSyncedPlayers.clear();
     }
 
     @Override
@@ -78,9 +110,16 @@ public final class CeNpcPatch extends CEDatapackMobPatch implements INpcPatch {
 
     @Override
     public void initAI() {
+        if (!isFightMode() || !original.isAlive()) return;
         super.initAI();
         applyBattleDesireAttackSpeed();
         lastDesire = com.goodbird.cnpcefaddon.common.BattleDesire.of(this.original);
+    }
+
+    @Override
+    protected void setAIAsInfantry() {
+        if (!isFightMode() || !original.isAlive()) return;
+        super.setAIAsInfantry();
     }
 
     @Override
@@ -90,6 +129,7 @@ public final class CeNpcPatch extends CEDatapackMobPatch implements INpcPatch {
 
     @Override
     public void onStartTracking(ServerPlayer player) {
+        if (!isFightMode()) return;
         super.onStartTracking(player);
         idleGuardCleared = false;
         // CNPC replaces the EF capability after the entity is already tracked. CE's normal
@@ -328,7 +368,7 @@ public final class CeNpcPatch extends CEDatapackMobPatch implements INpcPatch {
 
     @Override
     public boolean suppressNativeAttack() {
-        return this.original != null && this.original.goalSelector.getAvailableGoals().stream()
+        return isFightMode() && this.original != null && this.original.goalSelector.getAvailableGoals().stream()
                 .anyMatch(wrapped -> wrapped.getGoal() instanceof CEAnimationAttackGoal<?>);
     }
 
@@ -350,6 +390,7 @@ public final class CeNpcPatch extends CEDatapackMobPatch implements INpcPatch {
         }
         for (var wrapped : this.original.goalSelector.getAvailableGoals()) {
             if (wrapped.getGoal() instanceof EntityAIAttackTarget) {
+                displacedNativeAttack = wrapped;
                 toRemove.add(wrapped.getGoal());
             }
         }
@@ -364,6 +405,7 @@ public final class CeNpcPatch extends CEDatapackMobPatch implements INpcPatch {
             yesman.epicfight.world.damagesource.EpicFightDamageSource damageSource,
             net.minecraft.world.entity.Entity target,
             net.minecraft.world.InteractionHand hand) {
+        if (!isFightMode()) return yesman.epicfight.api.utils.AttackResult.missed(0.0F);
         try {
             float factor = com.goodbird.cnpcefaddon.common.BattleDesire.damageFactor(
                     com.goodbird.cnpcefaddon.common.BattleDesire.of(this.original));
@@ -502,6 +544,7 @@ public final class CeNpcPatch extends CEDatapackMobPatch implements INpcPatch {
 
     @Override
     public void tick(net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent event) {
+        if (!isFightMode()) return;
         clearStaleGuardState();
         if (this.original != null) {
             // AnimationPlayer.tick runs inside super.tick(). CE reads this synced value there,

@@ -30,6 +30,11 @@ public abstract class MixinLivingEntityPatchPlaySync {
         cancellable = true
     )
     private void cnpcef$guardMissingAnimation(AnimatorControlPacket.Action action, AssetAccessor<? extends StaticAnimation> animation, float convertTimeModifier, LivingEntityPatch.ServerAnimationPacketProvider provider, CallbackInfo ci) {
+        if (com.goodbird.cnpcefaddon.common.combat.NpcCombatControl.suspended(
+                ((LivingEntityPatch<?>) (Object) this).getOriginal())) {
+            ci.cancel();
+            return;
+        }
         if (animation == null) {
             LOGGER.error("[cnpcefaddon] 同步播放的动画不存在（null 引用），数据包可能引用了已移除 mod 的动画，已跳过");
             ci.cancel();

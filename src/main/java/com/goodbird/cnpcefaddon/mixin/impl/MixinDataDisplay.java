@@ -3,6 +3,7 @@ package com.goodbird.cnpcefaddon.mixin.impl;
 import com.goodbird.cnpcefaddon.common.AnimSpeedFactor;
 import com.goodbird.cnpcefaddon.common.CapabilityCacheRefresher;
 import com.goodbird.cnpcefaddon.common.CeNpcPatchOptional;
+import com.goodbird.cnpcefaddon.common.combat.NpcCombatControl;
 import com.goodbird.cnpcefaddon.common.patch.INpcPatch;
 import com.goodbird.cnpcefaddon.common.patch.NpcHumanoidPatch;
 import com.goodbird.cnpcefaddon.mixin.IAttributeMap;
@@ -137,11 +138,6 @@ public class MixinDataDisplay implements IDataDisplay {
 
     @Override
     public void refreshEFModel() {
-        LivingEntityPatch<?> before = EpicFightCapabilities.getEntityPatch(npc, LivingEntityPatch.class);
-        if (!hasEFModel()) {
-            return;
-        }
-        CeNpcPatchOptional.invokeOnCePatch(before, "clearReloadState");
         // Force a new provider lookup. Reusing the old patch also reuses its CE BossBar,
         // BGM packet UUID, and parsed behavior provider after /reload.
         cNPC_EpicFight_Addon$capApplied = false;
@@ -149,6 +145,7 @@ public class MixinDataDisplay implements IDataDisplay {
         // 旧实现在 updateModelCap 的两个提前 return 分支（dispatcher 为空、provider.get() 为 null）
         // 之后仍无条件置真，于是「没换成」被标记为「已换成」，后续复用判据据此放过错误的旧 patch。
         cNPC_EpicFight_Addon$capApplied = cNPC_EpicFight_Addon$updateModelCap();
+        if (!npc.level().isClientSide()) npc.updateClient = true;
     }
 
     /**
@@ -165,7 +162,7 @@ public class MixinDataDisplay implements IDataDisplay {
         }
         ICapabilityProvider[] caps = ((IMixinCapabilityDispatcher) (Object) dispatcher).getCaps();
 
-        LivingEntityPatch<?> existing = EpicFightCapabilities.getEntityPatch(npc, LivingEntityPatch.class);
+        LivingEntityPatch<?> existing = NpcCombatControl.rawPatch(npc);
         // 复用现有 patch 之前必须确认它仍与当前 efModel 匹配。
         // 踩坑第 44 条：旧实现只判 existing != null，于是切换 efModel 后服务端永远命中
         // EXISTING → patch 永不重建 → 切到 CE 数据包时服务端仍是 NpcHumanoidPatch（无 CE 效果），
@@ -210,10 +207,18 @@ public class MixinDataDisplay implements IDataDisplay {
         // 先确认新 provider 可用，再动旧状态：旧实现先 clearReloadState 清掉旧 CE 的
         // BossBar/BGM，然后才判 newProvider.get() == null 并 return，于是查不到新 patch 时
         // 旧血条与旧音乐已经被清掉、capability 却还是旧的，NPC 停在半清理状态。
-        if (newProvider.get() == null) return false;
+        if (newProvider.get() == null || !hasEFModel()) {
+            NpcCombatControl.stop(npc, existing);
+            caps = java.util.Arrays.stream(caps).filter(cap -> !(cap instanceof EntityPatchProvider))
+                    .toArray(ICapabilityProvider[]::new);
+            ((IMixinCapabilityDispatcher) (Object) dispatcher).setCaps(caps);
+            CapabilityCacheRefresher.refresh(dispatcher, caps);
+            if (!npc.level().isClientSide()) npc.updateAI = true;
+            return false;
+        }
 
         // 重建前清掉旧 CE patch 的 BossBar 玩家与 BGM，否则换型后旧血条/旧音乐仍挂在客户端。
-        CeNpcPatchOptional.invokeOnCePatch(existing, "clearReloadState");
+        NpcCombatControl.stop(npc, existing);
 
         ((IAttributeMap) npc.getAttributes()).setSupplier(new EpicFightAttributeSupplier(((IAttributeMap) npc.getAttributes()).getSupplier()));
         try {
@@ -231,6 +236,10 @@ public class MixinDataDisplay implements IDataDisplay {
         // datapack attributes (staminar/stamina_regen included) in onAddedToWorld(), so the
         // normal Forge lifecycle has already passed and must be replayed for CE only.
         CeNpcPatchOptional.invokeOnCePatch(newProvider.get(), "onAddedToWorld");
+        if (NpcCombatControl.suspended(npc) && !NpcCombatControl.state(npc).rebuilding
+                && newProvider.get() instanceof LivingEntityPatch<?> patch) {
+            NpcCombatControl.stop(npc, patch);
+        }
         // CE 的行为树 Goal 只在 initAI 内挂载，且必须在属性注入之后：
         // getCustomWeaponMotionBuilder 依赖手持武器 capability 与已注入的属性。
         // 缺这一步 NPC 没有 CEAnimationAttackGoal，既不出刀光也不造成伤害。

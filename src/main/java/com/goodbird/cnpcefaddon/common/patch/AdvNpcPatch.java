@@ -49,11 +49,46 @@ public class AdvNpcPatch<T extends PathfinderMob> extends AdvancedCustomHumanoid
                 this.entityDataDefined = true;
             }
         }
+        // Rebinding reuses SynchedEntityData, but the new patch still needs its own managers.
+        if (getEventManager() == null) setupEventManger();
+        if (hasBossBar() && getServerBossInfo() == null) {
+            setupServerBossInfo(new com.nameless.indestructible.server.AdvancedBossInfo(entityIn));
+        }
     }
 
     @Override
     public void refreshCombatAI() {
         this.initAI();
+    }
+
+    @Override
+    protected void initAI() {
+        if (!isFightMode() || !original.isAlive()) return;
+        super.initAI();
+    }
+
+    @Override
+    public void setAIAsInfantry(boolean ranged) {
+        if (!isFightMode() || !original.isAlive()) return;
+        super.setAIAsInfantry(ranged);
+    }
+
+    @Override
+    public void stopCombat() {
+        setBlocking(false);
+        setAttackSpeed(1.0F);
+        setDamageSourceModifier(null);
+        getEventManager().initActiveEvent();
+        capabilityState.counterMotion = null;
+        capabilityState.currentGuardMotion = null;
+        capabilityState.specificGuardMotion = null;
+        capabilityState.stun_immunity_time = 0;
+        capabilityState.neutralized = false;
+        capabilityState.strafingTime = 0;
+        capabilityState.inactionTime = 0;
+        capabilityState.interrupted = false;
+        capabilityState.isParried = false;
+        if (!isLogicalClient() && getServerBossInfo() != null) getServerBossInfo().removeAllPlayers();
     }
 
     @Override
@@ -75,7 +110,7 @@ public class AdvNpcPatch<T extends PathfinderMob> extends AdvancedCustomHumanoid
     public void onJoinWorld(T entityIn, EntityJoinLevelEvent event) {
         super.onJoinWorld(entityIn, event);
 
-        if (entityIn instanceof EntityNPCInterface npc) {
+        if (isFightMode() && entityIn instanceof EntityNPCInterface npc) {
             NpcBowDrawFlow.reset(npc);
         }
     }

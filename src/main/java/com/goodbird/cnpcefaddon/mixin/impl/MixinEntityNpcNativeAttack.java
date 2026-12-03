@@ -44,6 +44,7 @@ public abstract class MixinEntityNpcNativeAttack {
     @Inject(method = "doHurtTarget", at = @At("HEAD"), cancellable = true)
     private void cnpcef$blockNativeAttackForEfNpc(Entity target, CallbackInfoReturnable<Boolean> cir) {
         EntityNPCInterface self = (EntityNPCInterface) (Object) this;
+        if (com.goodbird.cnpcefaddon.common.combat.NpcCombatControl.suspended(self)) return;
 
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(self, LivingEntityPatch.class);
 

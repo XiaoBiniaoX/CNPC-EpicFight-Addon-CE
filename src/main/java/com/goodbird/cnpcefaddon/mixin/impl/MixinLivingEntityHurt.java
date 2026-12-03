@@ -18,6 +18,7 @@ public class MixinLivingEntityHurt {
 
     @ModifyVariable(method = "hurt", at = @At("HEAD"), argsOnly = true)
     private DamageSource convertToEpicFightSource(DamageSource value) {
+        if (com.goodbird.cnpcefaddon.common.combat.NpcCombatControl.externalDamage(value)) return value;
         if (value instanceof EpicFightDamageSource) {
             return value;
         }

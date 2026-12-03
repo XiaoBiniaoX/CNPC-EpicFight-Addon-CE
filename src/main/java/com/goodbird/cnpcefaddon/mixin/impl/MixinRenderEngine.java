@@ -24,6 +24,10 @@ public class MixinRenderEngine {
 
     @Inject(method = "getEntityRenderer(Lnet/minecraft/world/entity/Entity;)Lyesman/epicfight/client/renderer/patched/entity/PatchedEntityRenderer;", at = @At("HEAD"), cancellable = true)
     private void cnpcef$getEntityRenderer(Entity entity, CallbackInfoReturnable<PatchedEntityRenderer> cir) {
+        if (com.goodbird.cnpcefaddon.common.combat.NpcCombatControl.suspended(entity)) {
+            cir.setReturnValue(null);
+            return;
+        }
         if (!(entity instanceof EntityNPCInterface npc) || npc.display == null) {
             return;
         }
@@ -41,6 +45,10 @@ public class MixinRenderEngine {
 
     @Inject(method = "hasRendererFor", at = @At("HEAD"), cancellable = true)
     private void cnpcef$hasRendererFor(Entity entity, CallbackInfoReturnable<Boolean> cir) {
+        if (com.goodbird.cnpcefaddon.common.combat.NpcCombatControl.suspended(entity)) {
+            cir.setReturnValue(false);
+            return;
+        }
         if (!(entity instanceof EntityNPCInterface npc) || npc.display == null) {
             return;
         }
@@ -64,7 +72,8 @@ public class MixinRenderEngine {
             int packedLight,
             float partialTicks,
             CallbackInfo ci) {
-        if (NpcVisibility.shouldHideFromClient(livingEntity)) {
+        if (com.goodbird.cnpcefaddon.common.combat.NpcCombatControl.suspended(livingEntity)
+                || NpcVisibility.shouldHideFromClient(livingEntity)) {
             ci.cancel();
         }
     }

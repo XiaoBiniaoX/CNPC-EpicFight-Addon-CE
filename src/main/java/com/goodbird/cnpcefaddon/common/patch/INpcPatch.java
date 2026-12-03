@@ -17,7 +17,8 @@ public interface INpcPatch {
      * {@code INpcPatch} implementations and are unaffected.
      */
     default boolean isFightMode() {
-        return true;
+        return !com.goodbird.cnpcefaddon.common.combat.NpcCombatControl.suspended(
+                ((yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch<?>) this).getOriginal());
     }
 
     /**
@@ -26,7 +27,11 @@ public interface INpcPatch {
      * fallback when a CE datapack has no behavior for the held weapon or desire is zero.
      */
     default boolean suppressNativeAttack() {
-        return true;
+        return isFightMode();
+    }
+
+    /** Clears flavour-specific transient combat state without changing NPC configuration. */
+    default void stopCombat() {
     }
 
     default void refreshCombatAI() {

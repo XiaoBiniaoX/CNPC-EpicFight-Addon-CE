@@ -66,6 +66,12 @@ public class NpcPatchReloadListener extends NpcJsonReloadListener {
     private static final int REBIND_ERROR_LOG_LIMIT = 5;
 
     public static final NpcBranchPatchProvider branchPatchProvider = new NpcBranchPatchProvider();
+    /** Logical-client table; never replace server providers in an integrated server JVM. */
+    public static final NpcBranchPatchProvider clientBranchPatchProvider = new NpcBranchPatchProvider();
+
+    public static NpcBranchPatchProvider providersFor(Entity entity) {
+        return entity.level().isClientSide() ? clientBranchPatchProvider : branchPatchProvider;
+    }
 
     // 这三个表被三方并发访问，必须是并发容器（踩坑第 27 条 / ⑦ 章节，2026-08-25 已定案，
     // 但该修复在后续某轮被回退成了普通 HashMap，2026-09-11 自检发现并重新落地）：
@@ -181,7 +187,7 @@ public class NpcPatchReloadListener extends NpcJsonReloadListener {
             }
         }
 
-        EntityPatchProvider.putCustomEntityPatch(CustomEntities.entityCustomNpc, entity -> () -> branchPatchProvider.get(entity));
+        EntityPatchProvider.putCustomEntityPatch(CustomEntities.entityCustomNpc, entity -> () -> providersFor(entity).get(entity));
     }
 
     public static MobPatchReloadListener.AbstractMobPatchProvider deserializeMobPatchProvider(CompoundTag tag, boolean clientSide, ResourceManager resourceManager) {
@@ -420,10 +426,10 @@ public class NpcPatchReloadListener extends NpcJsonReloadListener {
         if (!tempModels.isEmpty()) {
             // 逐条搬运而非整体 reset：同步表混合普通 / 高级 / CE 三类，
             // reset 会把所有条目按单一 owner 标注，之后 Adv/CE 的定向撤回就会失效。
-            branchPatchProvider.clear();
+            clientBranchPatchProvider.clear();
             for (var pair : tempProvider.getProviders()) {
                 ResourceLocation key = pair.getFirst().resourceLocation;
-                branchPatchProvider.addProvider(key, pair.getSecond(), tempProvider.getOwner(key));
+                clientBranchPatchProvider.addProvider(key, pair.getSecond(), tempProvider.getOwner(key));
             }
             AVAILABLE_MODELS.clear();
             AVAILABLE_MODELS.addAll(tempModels);
@@ -462,6 +468,6 @@ public class NpcPatchReloadListener extends NpcJsonReloadListener {
             });
         }
 
-        EntityPatchProvider.putCustomEntityPatch(CustomEntities.entityCustomNpc, entity -> () -> branchPatchProvider.get(entity));
+        EntityPatchProvider.putCustomEntityPatch(CustomEntities.entityCustomNpc, entity -> () -> providersFor(entity).get(entity));
     }
 }

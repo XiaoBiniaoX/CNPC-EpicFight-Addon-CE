@@ -14,7 +14,8 @@ public abstract class MixinLivingEntityPatch {
     @Inject(method = "overrideRender()Z", at = @At("HEAD"), cancellable = true)
     private void cnpcef$disableOverrideWhenHidden(CallbackInfoReturnable<Boolean> cir) {
         Entity original = ((LivingEntityPatch<?>) (Object) this).getOriginal();
-        if (NpcVisibility.shouldHideFromClient(original)) {
+        if (com.goodbird.cnpcefaddon.common.combat.NpcCombatControl.suspended(original)
+                || NpcVisibility.shouldHideFromClient(original)) {
             cir.setReturnValue(false);
         }
     }
