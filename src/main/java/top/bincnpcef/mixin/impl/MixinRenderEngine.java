@@ -31,6 +31,10 @@ public class MixinRenderEngine {
 
     @Inject(method = "getEntityRenderer", at = @At("HEAD"), cancellable = true, remap = false)
     private void cnpcef$getEntityRenderer(Entity entity, CallbackInfoReturnable<PatchedEntityRenderer> cir) {
+        if (top.bincnpcef.common.NpcCombatRuntime.external(entity)) {
+            cir.setReturnValue(null);
+            return;
+        }
         if (entity instanceof EntityNPCInterface npc && npc.display != null) {
             IDataDisplay dataDisplay = (IDataDisplay) npc.display;
             ResourceLocation model = dataDisplay.cnpcef$getEFModel();
@@ -45,6 +49,10 @@ public class MixinRenderEngine {
 
     @Inject(method = "hasRendererFor", at = @At("HEAD"), cancellable = true, remap = false)
     private void cnpcef$hasRendererFor(Entity entity, CallbackInfoReturnable<Boolean> cir) {
+        if (top.bincnpcef.common.NpcCombatRuntime.external(entity)) {
+            cir.setReturnValue(false);
+            return;
+        }
         if (entity instanceof EntityNPCInterface npc && npc.display != null) {
             IDataDisplay dataDisplay = (IDataDisplay) npc.display;
             ResourceLocation model = dataDisplay.cnpcef$getEFModel();

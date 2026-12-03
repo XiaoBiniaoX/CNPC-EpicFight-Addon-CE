@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import top.bincnpcef.common.NpcPatchReloadListener;
 import top.bincnpcef.common.NpcCombatParameters;
 import top.bincnpcef.common.CnpcBranchPatchProvider;
+import top.bincnpcef.common.NpcCombatRuntime;
 import top.bincnpcef.mixin.IAttachmentEntityPatchProvider;
 import top.bincnpcef.api.IDataDisplay;
 import yesman.epicfight.registry.entries.EpicFightAttachmentTypes;
@@ -57,9 +58,7 @@ public class MixinDataDisplay implements IDataDisplay {
     private void cnpcef$onReadToNBT(CompoundTag nbt, CallbackInfo ci) {
         cnpcef$setAnimSpeed(NpcCombatParameters.read(nbt, NpcCombatParameters.SPEED_KEY,
                 NpcCombatParameters.DEFAULT_SPEED));
-        if (nbt.contains("efModel")) {
-            cnpcef$efModel = ResourceLocation.tryParse(nbt.getString("efModel"));
-        }
+        cnpcef$efModel = nbt.contains("efModel") ? ResourceLocation.tryParse(nbt.getString("efModel")) : null;
         cnpcef$updateModelCap();
         cnpcef$updateClientWeaponMotions();
     }
@@ -104,6 +103,22 @@ public class MixinDataDisplay implements IDataDisplay {
         }
     }
 
+    @Override
+    public boolean cnpcef$isCombatReady() {
+        return cnpcef$efModel != null && java.util.Objects.equals(cnpcef$efModel, cnpcef$boundModel)
+                && cnpcef$boundProvider == NpcPatchReloadListener.providerFor(npc)
+                && cnpcef$boundProvider.hasProvider(cnpcef$efModel)
+                && cnpcef$boundPatch == NpcCombatRuntime.rawPatch(npc)
+                && NpcCombatRuntime.supported(cnpcef$boundPatch)
+                && !cnpcef$boundPatch.uninitialized();
+    }
+
+    @Override
+    public void cnpcef$rebuildCombatPatch() {
+        cnpcef$boundProvider = null;
+        cnpcef$updateModelCap();
+    }
+
     @Unique
     private void cnpcef$updateClientWeaponMotions() {
         // readSpawnData 先装武器再读 display；同模型同步也需刷新站姿，不必重建 Animator。
@@ -138,7 +153,7 @@ public class MixinDataDisplay implements IDataDisplay {
             if (java.util.Objects.equals(cnpcef$efModel, cnpcef$boundModel)
                     && cnpcef$boundProvider == branch) {
                 // 第三方在同代替换 patch 时不反复争抢；下一代或显式换模型再重新安装。
-                if (provider.getCapability() != cnpcef$boundPatch) cnpcef$boundPatch = provider.getCapability();
+                if (NpcCombatRuntime.rawPatch(npc) != cnpcef$boundPatch) cnpcef$boundPatch = null;
                 return;
             }
             if (cnpcef$efModel == null && cnpcef$boundModel == null) {
@@ -146,27 +161,31 @@ public class MixinDataDisplay implements IDataDisplay {
                 return;
             }
             EntityPatch<?> patch = branch.get(npc);
-            // construct 失败时保留旧 attachment，不能发布没有 Animator 的半成品。
+            // 不发布没有 Animator 的半成品；失败时退出旧配置，保留 CNPC 原生回退。
             if (patch != null) ((EntityPatch) patch).onConstructed(npc);
-            EntityPatch<?> previous = provider.getCapability();
+            EntityPatch<?> previous = NpcCombatRuntime.rawPatch(npc);
+            if (NpcCombatRuntime.supported(previous)) NpcCombatRuntime.stop(npc, !NpcCombatRuntime.external(npc));
             ((IAttachmentEntityPatchProvider) (Object) provider).cnpcef$setEntityPatch(patch);
             if (patch != null) {
                 // tickCount 不能证明已加入世界（新加入/GUI 预览都可能为 0）。
                 // 已加入的热替换立即初始化；NBT/生成包早期安装留给 EF join 钩子。
-                try {
-                    if (npc.isAddedToLevel() && patch.uninitialized()) {
-                        ((EntityPatch) patch).onJoinWorld(npc, npc.level(), false);
-                    }
-                } catch (Exception e) {
-                    ((IAttachmentEntityPatchProvider) (Object) provider).cnpcef$setEntityPatch(previous);
-                    throw e;
+                if (npc.isAddedToLevel() && patch.uninitialized()) {
+                    ((EntityPatch) patch).onJoinWorld(npc, npc.level(), false);
                 }
                 cnpcef$updateClientWeaponMotions();
+                if (!npc.level().isClientSide() && patch instanceof HumanoidMobPatch<?> humanoid) {
+                    humanoid.modifyLivingMotionByCurrentItem(false);
+                }
             }
             cnpcef$boundModel = cnpcef$efModel;
             cnpcef$boundProvider = branch;
             cnpcef$boundPatch = patch;
+            NpcCombatRuntime.sync(npc);
         } catch (Exception e) {
+            NpcCombatRuntime.stop(npc, !NpcCombatRuntime.external(npc));
+            ((IAttachmentEntityPatchProvider) (Object) npc.getData(EpicFightAttachmentTypes.ENTITY_PATCH))
+                    .cnpcef$setEntityPatch(null);
+            cnpcef$boundPatch = null;
             // 失败按模型/代际缓存，避免坏模型在每 tick 重试并刷日志；重载后可重试。
             cnpcef$boundModel = cnpcef$efModel;
             cnpcef$boundProvider = branch;

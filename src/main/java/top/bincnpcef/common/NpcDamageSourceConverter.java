@@ -31,6 +31,7 @@ public final class NpcDamageSourceConverter {
     }
 
     public static DamageSource convertMobAttack(Entity attacker, DamageSource source) {
+        if (NpcCombatRuntime.externalDamage(source)) return source;
         if (source instanceof EpicFightDamageSource) {
             return source;
         }

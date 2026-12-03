@@ -8,5 +8,8 @@ import yesman.epicfight.world.capabilities.provider.AttachmentEntityPatchProvide
 @Mixin(AttachmentEntityPatchProvider.class)
 public interface IAttachmentEntityPatchProvider {
     @Accessor("entitypatch")
+    EntityPatch<?> cnpcef$getEntityPatch();
+
+    @Accessor("entitypatch")
     void cnpcef$setEntityPatch(EntityPatch<?> patch);
 }

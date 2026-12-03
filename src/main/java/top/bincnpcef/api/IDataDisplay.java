@@ -22,4 +22,8 @@ public interface IDataDisplay {
     void cnpcef$setAnimSpeed(float value);
 
     void cnpcef$refreshModelCap();
+
+    boolean cnpcef$isCombatReady();
+
+    void cnpcef$rebuildCombatPatch();
 }

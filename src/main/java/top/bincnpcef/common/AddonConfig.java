@@ -15,6 +15,8 @@ public class AddonConfig {
     public static final ModConfigSpec.BooleanValue NPC_DAMAGE_USE_MELEE_STRENGTH;
     public static final ModConfigSpec.BooleanValue ATTACK_DIAGNOSTICS;
 
+    public static final ModConfigSpec.BooleanValue PLAYER_GUARD_BLOCKS_NPC_PROJECTILES;
+
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
 
@@ -90,6 +92,23 @@ public class AddonConfig {
                 "Epic Fight's default weapon attack speed untouched."
         ).translation("cnpcef.configuration.npcAttackSpeedUseMeleeDelay");
         NPC_ATTACK_SPEED_USE_MELEE_DELAY = builder.define("npcAttackSpeedUseMeleeDelay", false);
+
+        builder.pop();
+
+        builder.translation("cnpcef.configuration.player_guard").push("player_guard");
+
+        builder.comment(
+                "玩家格挡弹射物：开启后，玩家用史诗战斗的格挡技能可以挡下 CNPC 实体投出的投掷物",
+                "以及 CNPC 用原版弓/弩射出的箭矢；关闭则恢复史诗战斗原本的“弹射物不可格挡”行为。",
+                "仅对 CNPC 作为发射者的弹射物放宽，其他来源的箭矢/火球仍按原版规则不可格挡。",
+                "护甲穿透、爆炸、魔法、火焰等原本不可格挡的伤害类型依旧不可格挡。",
+                "Player guard against NPC projectiles: when enabled, the player's Epic Fight guard",
+                "skill can block projectiles thrown by CNPC entities and arrows shot by CNPC with a",
+                "vanilla bow or crossbow. Disabling restores Epic Fight's default behaviour where",
+                "projectiles are never blockable. Only NPC-fired projectiles are relaxed; other",
+                "projectile sources stay unblockable, as do armor-piercing, explosion, magic and fire."
+        ).translation("cnpcef.configuration.playerGuardBlocksNpcProjectiles");
+        PLAYER_GUARD_BLOCKS_NPC_PROJECTILES = builder.define("playerGuardBlocksNpcProjectiles", true);
 
         builder.pop();
 

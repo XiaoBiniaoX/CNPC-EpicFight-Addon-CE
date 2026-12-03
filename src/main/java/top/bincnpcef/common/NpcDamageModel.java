@@ -37,7 +37,7 @@ public final class NpcDamageModel {
     }
 
     public static boolean useMeleeStrength(DamageSource source) {
-        return source instanceof EpicFightDamageSource
+        return !NpcCombatRuntime.externalDamage(source) && source instanceof EpicFightDamageSource
                 && source.getEntity() instanceof EntityNPCInterface npc
                 && source.getDirectEntity() == npc
                 && !source.is(EpicFightDamageTypeTags.EXECUTION)
@@ -56,6 +56,7 @@ public final class NpcDamageModel {
         }
 
         LivingEntity original = patch.getOriginal();
+        if (NpcCombatRuntime.external(original)) return incomingDamage;
 
         if (!(original instanceof EntityNPCInterface npc)) {
             return modifiedDamage;

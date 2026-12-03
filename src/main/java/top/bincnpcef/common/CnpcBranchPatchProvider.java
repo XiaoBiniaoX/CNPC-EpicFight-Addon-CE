@@ -54,6 +54,7 @@ public class CnpcBranchPatchProvider extends MobPatchReloadListener.AbstractMobP
                         } catch (Exception e) {
                             LOGGER.error("CnpcBranchPatchProvider: readData failed for entity={}, efModel={}",
                                 npc.getName().getString(), efModel, e);
+                            return null;
                         }
                     }
                     return patch;

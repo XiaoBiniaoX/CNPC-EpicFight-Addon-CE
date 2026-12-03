@@ -6,6 +6,15 @@
   "refmap": "cnpcef.refmap.json",
   "mixins": [
     "IAttachmentEntityPatchProvider",
+    "impl.MixinNpcCombatAttachment",
+    "impl.MixinNpcCombatPatch",
+    "impl.MixinNpcCombatMob",
+    "impl.MixinNpcCombatHumanoid",
+    "impl.MixinNpcCombatCustomMob",
+    "impl.IHurtableCombatState",
+    "impl.IMobCombatAI",
+    "impl.IBrainCombatBehaviors",
+    "impl.MixinNpcCombatEquipment",
     "impl.MixinDataDisplay",
     "impl.MixinDataMelee",
     "impl.MixinAttackAnimationSpeed",
@@ -25,7 +34,9 @@
     "impl.MixinAnimatedAttackGoal",
     "impl.MixinLivingEntityPatchDamage",
     "impl.ICustomMobPatchProvider",
-    "impl.ICustomHumanoidMobPatchProvider"
+    "impl.ICustomHumanoidMobPatchProvider",
+    "impl.IGuardSkillBlockable",
+    "impl.MixinGuardSkill"
   ],
   "client": [
     "impl.MixinWearableItemLayer",

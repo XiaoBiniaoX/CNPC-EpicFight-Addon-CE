@@ -28,6 +28,14 @@ import yesman.epicfight.world.capabilities.entitypatch.CustomHumanoidMobPatch;
  */
 @Mixin(value = CustomHumanoidMobPatch.class, remap = false)
 public class MixinCustomHumanoidMobPatch {
+    @Inject(method = "setAIAsInfantry", at = @At("HEAD"), cancellable = true)
+    private void cnpcef$gateCombat(boolean ranged, CallbackInfo ci) {
+        if (((CustomHumanoidMobPatch<?>) (Object) this).getOriginal() instanceof EntityNPCInterface npc) {
+            top.bincnpcef.common.NpcCombatRuntime.removeCombatGoals(npc);
+            if (top.bincnpcef.common.NpcCombatRuntime.blockAI(npc)) ci.cancel();
+        }
+    }
+
     @Inject(method = "updateMotion", at = @At("TAIL"))
     private void cnpcef$fixStunMotion(boolean considerInaction, CallbackInfo ci) {
         CustomHumanoidMobPatch<?> self = (CustomHumanoidMobPatch<?>) (Object) this;

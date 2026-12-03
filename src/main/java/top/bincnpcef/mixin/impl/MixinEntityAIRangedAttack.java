@@ -28,11 +28,13 @@ public abstract class MixinEntityAIRangedAttack {
 
     @Inject(method = "tick", at = @At("HEAD"))
     private void cnpcef$driveDraw(CallbackInfo ci) {
+        if (top.bincnpcef.common.NpcCombatRuntime.external(npc)) return;
         NpcBowDrawFlow.tickDraw(this.npc);
     }
 
     @Inject(method = "stop", at = @At("HEAD"))
     private void cnpcef$releaseDraw(CallbackInfo ci) {
+        if (top.bincnpcef.common.NpcCombatRuntime.external(npc)) return;
         NpcBowDrawFlow.reset(this.npc);
     }
 
@@ -44,6 +46,10 @@ public abstract class MixinEntityAIRangedAttack {
             )
     )
     private void cnpcef$fireWhenDrawn(EntityNPCInterface npc, LivingEntity target, float distanceFactor) {
+        if (top.bincnpcef.common.NpcCombatRuntime.external(npc)) {
+            npc.performRangedAttack(target, distanceFactor);
+            return;
+        }
         if (!NpcBowDrawFlow.readyToFire(npc)) {
             // Still drawing: skip this shot, the next goal tick will retry.
             return;

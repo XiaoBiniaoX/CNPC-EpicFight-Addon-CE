@@ -20,6 +20,10 @@ import top.bincnpcef.common.NpcCombatParameters;
 import top.bincnpcef.common.NpcDeathRecovery;
 import top.bincnpcef.common.AddonConfig;
 import top.bincnpcef.common.NpcDamageSourceConverter;
+import top.bincnpcef.api.CombatStatus;
+import top.bincnpcef.common.NpcCombatRuntime;
+import top.bincnpcef.common.NpcCombatState;
+import net.minecraft.resources.ResourceLocation;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.HumanoidMobPatch;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
@@ -40,14 +44,35 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * {@code MixinLivingEntityHurt} 对 {@code LivingEntity.hurt} 的注入，必须在上游调用点转换。
  */
 @Mixin(value = EntityNPCInterface.class)
-public abstract class MixinEntityNpcInterface {
+public abstract class MixinEntityNpcInterface implements NpcCombatState.Holder {
     private static final Logger LOGGER = LoggerFactory.getLogger("CNPC-EF-Addon");
     @Unique private NpcDeathRecovery cnpcef$deathRecovery;
+    @Unique private final NpcCombatState cnpcef$combatState = new NpcCombatState();
+    @Unique private boolean cnpcef$rebuildAfterSpawn;
+
+    @Override
+    public NpcCombatState cnpcef$combatState() { return cnpcef$combatState; }
 
     @Inject(method = "writeSpawnData()Lnet/minecraft/nbt/CompoundTag;", at = @At("RETURN"), remap = false)
     private void cnpcef$writeCombatParameters(CallbackInfoReturnable<CompoundTag> cir) {
         cir.getReturnValue().putFloat(NpcCombatParameters.DESIRE_KEY,
                 NpcCombatParameters.desire((EntityNPCInterface) (Object) this));
+        CombatStatus status = NpcCombatRuntime.status((EntityNPCInterface) (Object) this);
+        CompoundTag tag = new CompoundTag();
+        tag.putBoolean("configured", status.configured());
+        tag.putBoolean("ready", status.ready());
+        if (status.externalController() != null) tag.putString("controller", status.externalController().toString());
+        cir.getReturnValue().put("cnpcefCombat", tag);
+    }
+
+    @Inject(method = "readSpawnData(Lnet/minecraft/nbt/CompoundTag;)V", at = @At("HEAD"), remap = false)
+    private void cnpcef$readControlBeforeModel(CompoundTag tag, CallbackInfo ci) {
+        EntityNPCInterface npc = (EntityNPCInterface) (Object) this;
+        if (!npc.level().isClientSide() || !tag.contains("cnpcefCombat")) return;
+        CompoundTag control = tag.getCompound("cnpcefCombat");
+        ResourceLocation owner = control.contains("controller") ? ResourceLocation.parse(control.getString("controller")) : null;
+        cnpcef$rebuildAfterSpawn = !java.util.Objects.equals(cnpcef$combatState.controller, owner);
+        NpcCombatRuntime.receive(npc, new CombatStatus(control.getBoolean("configured"), control.getBoolean("ready"), owner), false);
     }
 
     @Inject(method = "readSpawnData(Lnet/minecraft/nbt/CompoundTag;)V", at = @At("TAIL"), remap = false)
@@ -55,6 +80,10 @@ public abstract class MixinEntityNpcInterface {
         EntityNPCInterface npc = (EntityNPCInterface) (Object) this;
         ((IDataMeleeAttackDesire) npc.stats.melee).cnpcef$setAttackDesire(
                 NpcCombatParameters.read(tag, NpcCombatParameters.DESIRE_KEY, NpcCombatParameters.DEFAULT_DESIRE));
+        if (cnpcef$rebuildAfterSpawn) {
+            cnpcef$rebuildAfterSpawn = false;
+            ((IDataDisplay) npc.display).cnpcef$rebuildCombatPatch();
+        }
     }
 
     @Inject(method = "tick", at = @At("HEAD"))
@@ -70,6 +99,7 @@ public abstract class MixinEntityNpcInterface {
     @Inject(method = "tick", at = @At("RETURN"))
     private void cnpcef$afterTick(CallbackInfo ci) {
         if (cnpcef$deathRecovery != null) cnpcef$deathRecovery.afterTick((EntityNPCInterface) (Object) this);
+        NpcCombatRuntime.sync((EntityNPCInterface) (Object) this);
     }
 
     @Inject(method = "addRegularEntries", at = @At("TAIL"), remap = false)
@@ -94,6 +124,8 @@ public abstract class MixinEntityNpcInterface {
             }
             if (AddonConfig.ATTACK_DIAGNOSTICS.get()) LOGGER.info("addRegularEntries: EF AI registered for NPC {} (patch={}, ranged={})",
                     self.getName().getString(), patch.getClass().getName(), holdingRangedWeapon);
+        } else if (patch instanceof yesman.epicfight.world.capabilities.entitypatch.CustomMobPatch<?>) {
+            ((IMobCombatAI) patch).cnpcef$initAI();
         } else if (AddonConfig.ATTACK_DIAGNOSTICS.get()) {
             LOGGER.warn("addRegularEntries: NPC {} has no HumanoidMobPatch (patch={})",
                 self.getName().getString(), patch == null ? "null" : patch.getClass().getName());
