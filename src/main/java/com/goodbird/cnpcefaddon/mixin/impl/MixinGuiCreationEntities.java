@@ -1,6 +1,7 @@
 package com.goodbird.cnpcefaddon.mixin.impl;
 
 import com.goodbird.cnpcefaddon.client.gui.GuiStringSelection;
+import com.goodbird.cnpcefaddon.client.workbench.CombatWorkbenchScreen;
 import com.goodbird.cnpcefaddon.client.ysm.YsmefOptional;
 import com.goodbird.cnpcefaddon.common.NpcPatchReloadListener;
 import com.goodbird.cnpcefaddon.mixin.IDataDisplay;
@@ -60,9 +61,10 @@ public class MixinGuiCreationEntities extends GuiCreationScreenInterface {
 
         addLabel(new GuiLabel(312, "cnpcefaddon.gui.efConfig", labelX, this.guiTop + EF_ROW_Y + 6, 0xffffff));
         this.addButton(new GuiButtonNop(this, 302, buttonX, this.guiTop + EF_ROW_Y, 120, 20, curName, (b) -> {
-            setSubGui(new GuiStringSelection(this, "cnpcefaddon.gui.selectingConfig", list, name -> {
+            net.minecraft.client.Minecraft.getInstance().setScreen(new CombatWorkbenchScreen(net.minecraft.client.Minecraft.getInstance().screen, npc, name -> {
                 ((IDataDisplay)npc.display).setEFModel(ResourceLocation.parse(name), false);
                 getButton(302).setDisplayText(name);
+                save();
             }));
         }));
 

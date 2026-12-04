@@ -79,22 +79,12 @@ public class CNPCEpicFightAddon {
         if (!errors.isEmpty()) {
             if (player != null) {
                 for (var entry : errors.entrySet()) {
-                    player.sendSystemMessage(Component.literal(
-                        "§c[CNPC-EF Addon CE] 数据包加载失败:\n" +
-                        "§7路径: " + entry.getKey() + "\n" +
-                        "§7原因: " + entry.getValue() + "\n" +
-                        "§7已跳过该数据包。"
-                    ));
+                    player.sendSystemMessage(Component.translatable("cnpcefaddon.datapack.error", entry.getKey().toString(), entry.getValue()));
                 }
             } else {
                 for (ServerPlayer serverPlayer : event.getPlayerList().getPlayers()) {
                     for (var entry : errors.entrySet()) {
-                        serverPlayer.sendSystemMessage(Component.literal(
-                            "§c[CNPC-EF Addon CE] 数据包加载失败:\n" +
-                            "§7路径: " + entry.getKey() + "\n" +
-                            "§7原因: " + entry.getValue() + "\n" +
-                            "§7已跳过该数据包。"
-                        ));
+                        serverPlayer.sendSystemMessage(Component.translatable("cnpcefaddon.datapack.error", entry.getKey().toString(), entry.getValue()));
                     }
                 }
             }

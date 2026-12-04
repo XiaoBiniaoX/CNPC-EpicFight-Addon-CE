@@ -30,6 +30,8 @@ public class NetworkHandler {
 
         index = 0;
         CHANNEL.registerMessage(index++, SPDatapackSync.class, SPDatapackSync::toBytes, SPDatapackSync::fromBytes, SPDatapackSync::handle);
+        CHANNEL.registerMessage(index++, WorkbenchNetwork.Request.class, WorkbenchNetwork.Request::encode, WorkbenchNetwork.Request::decode, WorkbenchNetwork.Request::handle, java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(index++, WorkbenchNetwork.Reply.class, WorkbenchNetwork.Reply::encode, WorkbenchNetwork.Reply::decode, WorkbenchNetwork.Reply::handle, java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static <MSG> void send(ServerPlayer player, MSG msg) {
